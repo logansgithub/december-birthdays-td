@@ -166,7 +166,7 @@ export const FRIENDS = [
     attackType: 'pineapple',
     canPopFoil: true,
     accent: '#22c55e',
-    spritePath: 'assets/sprites/chloe.svg',
+    spritePath: 'assets/sprites/chloe.jpg',
     bio: 'Classic BTD tribute! Lobs exploding tropical pineapples that detonate in massive juicy splash blasts!'
   },
   {
@@ -184,7 +184,7 @@ export const FRIENDS = [
     attackType: 'farm',
     canPopFoil: false,
     accent: '#f472b6',
-    spritePath: 'assets/sprites/jana.svg',
+    spritePath: 'assets/sprites/jana.jpg',
     bio: 'Just like a BTD Banana Farm! Grows collectible pink garden blooms worth bonus cash during waves.'
   },
   {
@@ -266,7 +266,7 @@ export const FRIENDS = [
     canPopFoil: true,
     attackType: 'atom_bomb',
     accent: '#84cc16',
-    spritePath: 'assets/sprites/drew.svg',
+    spritePath: 'assets/sprites/drew.jpg',
     bio: 'Works in nuclear dev! Mortar Monkey style: launches slow, map-wide atom bombs that obliterate huge clusters & Blimps.'
   }
 ];
