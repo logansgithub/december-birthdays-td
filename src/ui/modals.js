@@ -1,6 +1,7 @@
 import { spriteRegistry } from '../render/spriteRenderer.js';
 import { STARTING_FRIENDS } from '../data/levels.js';
 import { FRIENDS_BY_ID } from '../data/friends.js';
+import { DIFFICULTIES } from '../data/difficulties.js';
 
 export class ModalsUI {
   constructor(els, engine, callbacks) {
@@ -26,8 +27,37 @@ export class ModalsUI {
     }).join('');
   }
 
+  renderDifficultyPicker() {
+    const grid = this.els.titleModal.querySelector('#difficultyButtons');
+    const descEl = this.els.titleModal.querySelector('#difficultyDesc');
+    if (!grid) return;
+
+    const current = this.engine.difficulty;
+    grid.innerHTML = DIFFICULTIES.map(
+      (d) => `
+        <button type="button" class="diff-btn ${d.id === current.id ? 'active' : ''}" data-diff="${d.id}" style="--diff-color:${d.color}">
+          <span class="diff-icon">${d.icon}</span>
+          <strong class="diff-name">${d.name}</strong>
+          <small class="diff-tag">${d.tag}</small>
+        </button>
+      `
+    ).join('');
+
+    if (descEl) {
+      descEl.textContent = `${current.icon} ${current.name}: ${current.desc}`;
+    }
+
+    grid.querySelectorAll('.diff-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.engine.setDifficulty(btn.dataset.diff);
+        this.renderDifficultyPicker();
+      });
+    });
+  }
+
   showTitle() {
     this.renderTitleHeroes();
+    this.renderDifficultyPicker();
     this.els.titleModal.classList.remove('hidden');
     this.els.unlockModal.classList.add('hidden');
     this.els.victoryModal.classList.add('hidden');
@@ -78,7 +108,11 @@ export class ModalsUI {
           .join('')
       : '<div class="mvp-row"><span>🎉 Party Crew</span><strong>Victory!</strong></div>';
 
+    const diff = this.engine.difficulty;
     statsEl.innerHTML = `
+      <div class="victory-diff-pill" style="--diff-color:${diff.color}">
+        Conquered on ${diff.icon} ${diff.name} (${diff.tag})!
+      </div>
       <div class="stat-grid">
         <div class="stat-box"><span>Total Balloons Popped</span><strong>${this.engine.totalPops.toLocaleString()}</strong></div>
         <div class="stat-box"><span>Friends Placed</span><strong>${this.engine.totalTowersPlaced}</strong></div>
@@ -119,6 +153,11 @@ export class ModalsUI {
       this.callbacks.onRestartGame();
     });
 
+    this.els.victoryModal.querySelector('#btnChangeDiffVictory')?.addEventListener('click', () => {
+      this.els.victoryModal.classList.add('hidden');
+      this.callbacks.onChangeDifficulty();
+    });
+
     this.els.gameoverModal.querySelector('#btnRetryLevel')?.addEventListener('click', () => {
       this.els.gameoverModal.classList.add('hidden');
       this.callbacks.onRetryLevel();
@@ -127,6 +166,11 @@ export class ModalsUI {
     this.els.gameoverModal.querySelector('#btnRestartFromOver')?.addEventListener('click', () => {
       this.els.gameoverModal.classList.add('hidden');
       this.callbacks.onRestartGame();
+    });
+
+    this.els.gameoverModal.querySelector('#btnChangeDiffOver')?.addEventListener('click', () => {
+      this.els.gameoverModal.classList.add('hidden');
+      this.callbacks.onChangeDifficulty();
     });
   }
 }

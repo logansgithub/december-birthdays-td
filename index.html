@@ -31,6 +31,7 @@
           <span id="hudLevel">Level 1 / 7</span>
           <small id="hudWave">Wave 1A • Party Arrivals</small>
         </div>
+        <span id="hudDifficulty" class="diff-badge">🎂 MEDIUM</span>
         <span id="hudGodBadge" class="god-badge hidden">⚡ GOD MODE</span>
       </div>
 
@@ -117,6 +118,11 @@
         Defend the Birthday Cake with <strong>Mary, Joey & Tim</strong>—and unlock the entire 13-friend crew across 6 challenging levels plus the Final Balloon Rush!
       </p>
       <div id="titleHeroes" class="title-heroes"></div>
+      <div class="difficulty-picker">
+        <div class="difficulty-heading">Select Difficulty</div>
+        <div id="difficultyButtons" class="difficulty-grid"></div>
+        <p id="difficultyDesc" class="difficulty-desc"></p>
+      </div>
       <div class="modal-actions">
         <button type="button" id="btnStartGame" class="btn-primary-big">🎂 Start Party Defense!</button>
         <button type="button" id="btnTitleSettings" class="btn-secondary">⚙️ Settings</button>
@@ -146,6 +152,7 @@
       <div id="victoryStats"></div>
       <div class="modal-actions">
         <button type="button" id="btnPlayAgain" class="btn-primary-big">🎈 Play Again!</button>
+        <button type="button" id="btnChangeDiffVictory" class="btn-secondary">🎯 Change Difficulty</button>
       </div>
     </div>
   </div>
@@ -159,6 +166,7 @@
       <div class="modal-actions">
         <button type="button" id="btnRetryLevel" class="btn-primary-big">🔄 Retry This Level</button>
         <button type="button" id="btnRestartFromOver" class="btn-secondary">Restart From Level 1</button>
+        <button type="button" id="btnChangeDiffOver" class="btn-secondary">🎯 Change Difficulty</button>
       </div>
     </div>
   </div>
@@ -197,6 +205,7 @@
         </label>
       </div>
       <div class="modal-actions">
+        <button type="button" id="btnChangeDiffFromSettings" class="btn-secondary">🎯 Change Difficulty</button>
         <button type="button" id="btnRestartClean" class="btn-secondary">🔄 Restart Clean Run</button>
       </div>
     </div>

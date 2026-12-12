@@ -15,6 +15,7 @@ const hudLives = document.getElementById('hudLives');
 const hudCash = document.getElementById('hudCash');
 const hudLevel = document.getElementById('hudLevel');
 const hudWave = document.getElementById('hudWave');
+const hudDifficulty = document.getElementById('hudDifficulty');
 const hudGodBadge = document.getElementById('hudGodBadge');
 const btnStartWave = document.getElementById('btnStartWave');
 const btnSpeed = document.getElementById('btnSpeed');
@@ -64,7 +65,12 @@ settingsUI = new SettingsUI(
   document.getElementById('settingsModal'),
   document.getElementById('godDrawer'),
   engine,
-  () => syncUI()
+  () => syncUI(),
+  () => {
+    engine.resetGame('title');
+    modalsUI.showTitle();
+    syncUI();
+  }
 );
 
 modalsUI = new ModalsUI(
@@ -87,14 +93,19 @@ modalsUI = new ModalsUI(
       engine.resetGame('prep');
       syncUI();
     },
+    onChangeDifficulty: () => {
+      engine.resetGame('title');
+      modalsUI.showTitle();
+      syncUI();
+    },
     onRetryLevel: () => {
-      // Retry current level cleanly with restored lives & extra cushion cash!
+      // Retry current level cleanly with restored difficulty lives & cushion cash
       engine.lives = engine.maxLives;
       engine.bloons = [];
       engine.projectiles = [];
       engine.spawnQueue = [];
       engine.waveIndex = 0;
-      engine.cash = Math.max(engine.cash, 75);
+      engine.cash = Math.max(engine.cash, engine.difficulty.startingCash);
       engine.phase = 'prep';
       syncUI();
     }
@@ -108,8 +119,14 @@ function syncUI() {
 
   const lvl = engine.currentLevel;
   const wav = engine.currentWave;
+  const diff = engine.difficulty;
   hudLevel.textContent = lvl.isFinalLevel ? 'FINAL LEVEL' : `Level ${lvl.level} / ${LEVELS.length}`;
   hudWave.textContent = wav.label;
+
+  if (hudDifficulty) {
+    hudDifficulty.textContent = `${diff.icon} ${diff.name.toUpperCase()}`;
+    hudDifficulty.style.setProperty('--diff-color', diff.color);
+  }
 
   hudGodBadge.classList.toggle('hidden', !engine.godMode.enabled);
   sidebarUnlockedCount.textContent = `${engine.unlockedFriends.size} / ${FRIENDS.length}`;

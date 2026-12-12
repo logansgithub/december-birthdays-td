@@ -4,12 +4,14 @@ import { getPointAtDistance, TRACK_GEOMETRY } from '../data/map.js';
 let nextEntityId = 1;
 
 export class Bloon {
-  constructor(typeId, trackDistance = 0) {
+  constructor(typeId, trackDistance = 0, mods = {}) {
     this.id = nextEntityId++;
     this.typeId = typeId;
     this.def = BLOON_TYPES[typeId];
-    this.hp = this.def.hp;
-    this.maxHp = this.def.hp;
+    this.mods = mods;
+    this.hp = this.def.hp > 1 ? Math.max(1, Math.round(this.def.hp * (mods.hpMult ?? 1))) : 1;
+    this.maxHp = this.hp;
+    this.speed = this.def.speed * (mods.speedMult ?? 1);
     this.radius = this.def.radius;
     this.trackDistance = trackDistance;
     this.alive = true;
@@ -93,7 +95,7 @@ export class Bloon {
       }
     }
 
-    this.trackDistance += this.def.speed * speedMult * dt;
+    this.trackDistance += this.speed * speedMult * dt;
     this.wobblePhase += dt * 7;
 
     if (this.trackDistance >= TRACK_GEOMETRY.totalLength) {

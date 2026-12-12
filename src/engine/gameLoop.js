@@ -1,6 +1,7 @@
 import { FRIENDS, FRIENDS_BY_ID } from '../data/friends.js';
 import { BLOON_TYPES } from '../data/bloons.js';
-import { LEVELS, STARTING_CASH, STARTING_FRIENDS, STARTING_LIVES } from '../data/levels.js';
+import { LEVELS, STARTING_FRIENDS } from '../data/levels.js';
+import { DIFFICULTIES_BY_ID, DEFAULT_DIFFICULTY } from '../data/difficulties.js';
 import {
   MAP_WIDTH,
   MAP_HEIGHT,
@@ -26,16 +27,55 @@ export class GameEngine {
       invincible: true,
       showDebugOverlay: false
     };
+    this.difficultyId = DEFAULT_DIFFICULTY;
     this.resetGame('title');
   }
 
-  resetGame(initialPhase = 'prep') {
+  get difficulty() {
+    return DIFFICULTIES_BY_ID[this.difficultyId] || DIFFICULTIES_BY_ID[DEFAULT_DIFFICULTY];
+  }
+
+  setDifficulty(diffId) {
+    if (!DIFFICULTIES_BY_ID[diffId]) return;
+    this.difficultyId = diffId;
+    if (this.phase === 'title') {
+      this.lives = this.difficulty.lives;
+      this.maxLives = this.difficulty.lives;
+      this.cash = this.difficulty.startingCash;
+    }
+    this._notifyState();
+  }
+
+  getTowerCost(friendId) {
+    const def = FRIENDS_BY_ID[friendId];
+    if (!def) return 0;
+    return Math.round((def.cost * this.difficulty.costMult) / 5) * 5;
+  }
+
+  getTowerSellRefund(tower) {
+    const baseCost = this.getTowerCost(tower.def.id);
+    const rate = tower.wasFree ? this.difficulty.freeSellRate : this.difficulty.sellRate;
+    return Math.round(baseCost * rate);
+  }
+
+  getBloonMods() {
+    return {
+      hpMult: this.difficulty.hpMult,
+      speedMult: this.difficulty.speedMult
+    };
+  }
+
+  resetGame(initialPhase = 'prep', diffId = null) {
+    if (diffId && DIFFICULTIES_BY_ID[diffId]) {
+      this.difficultyId = diffId;
+    }
+    const diff = this.difficulty;
     this.phase = initialPhase; // 'title' | 'prep' | 'playing' | 'victory' | 'gameover'
     this.levelIndex = 0;
     this.waveIndex = 0;
-    this.lives = STARTING_LIVES;
-    this.maxLives = STARTING_LIVES;
-    this.cash = STARTING_CASH;
+    this.lives = diff.lives;
+    this.maxLives = diff.lives;
+    this.cash = diff.startingCash;
     this.cashFraction = 0;
     this.totalPops = 0;
     this.totalTowersPlaced = 0;
@@ -85,8 +125,7 @@ export class GameEngine {
     if (!this.unlockedFriends.has(friendId)) return false;
     if ((this.freeTokens[friendId] || 0) > 0) return true;
     if (this.godMode.enabled && this.godMode.infiniteCash) return true;
-    const def = FRIENDS_BY_ID[friendId];
-    return this.cash >= def.cost;
+    return this.cash >= this.getTowerCost(friendId);
   }
 
   placeFriend(friendId, x, y) {
@@ -95,6 +134,7 @@ export class GameEngine {
     const def = FRIENDS_BY_ID[friendId];
     if (!def) return null;
 
+    const towerCost = this.getTowerCost(friendId);
     let wasFree = false;
     if ((this.freeTokens[friendId] || 0) > 0) {
       this.freeTokens[friendId] -= 1;
@@ -102,8 +142,8 @@ export class GameEngine {
     } else if (this.godMode.enabled && this.godMode.infiniteCash) {
       wasFree = false;
     } else {
-      if (this.cash < def.cost) return null;
-      this.cash -= def.cost;
+      if (this.cash < towerCost) return null;
+      this.cash -= towerCost;
     }
 
     const tower = new Tower(def, x, y, wasFree);
@@ -114,7 +154,7 @@ export class GameEngine {
 
     soundEngine.playPlace();
     this._spawnConfetti(x, y, def.accent, 14);
-    this._spawnFloatingText(x, y - 24, wasFree ? 'FREE!' : `-$${def.cost}`, wasFree ? '#fde047' : '#ffffff');
+    this._spawnFloatingText(x, y - 24, wasFree ? 'FREE!' : `-$${towerCost}`, wasFree ? '#fde047' : '#ffffff');
     this._notifyState();
     return tower;
   }
@@ -123,7 +163,7 @@ export class GameEngine {
     const idx = this.towers.findIndex((t) => t.id === towerId);
     if (idx === -1) return;
     const tower = this.towers[idx];
-    const refund = tower.wasFree ? Math.round(tower.def.cost * 0.5) : Math.round(tower.def.cost * 0.75);
+    const refund = this.getTowerSellRefund(tower);
     this.cash += refund;
     // Remove hazards owned by sold tower
     this.hazards = this.hazards.filter((h) => h.owner !== tower);
@@ -140,15 +180,41 @@ export class GameEngine {
     soundEngine.startMusic();
 
     const wave = this.currentWave;
+    const lvlNum = this.currentLevel.level;
+    const diff = this.difficulty;
     this.spawnQueue = [];
     for (const group of wave.groups) {
-      for (let i = 0; i < group.count; i++) {
+      const isBoss = Boolean(BLOON_TYPES[group.type]?.isMoab);
+      const count = isBoss ? group.count : Math.max(1, Math.round(group.count * diff.countMult));
+      const interval = Math.max(0.055, group.interval * diff.intervalMult);
+      for (let i = 0; i < count; i++) {
         this.spawnQueue.push({
-          time: group.delay + i * group.interval,
+          time: group.delay + i * interval,
           type: group.type
         });
       }
     }
+
+    // Extra boss waves on Hard (extraBossTier >= 1) and Impoppable (extraBossTier >= 2)
+    if (diff.extraBossTier >= 1) {
+      if (lvlNum === 5 && wave.waveNumber === 2) {
+        this.spawnQueue.push({ time: 11.0, type: 'moab' });
+      } else if (lvlNum === 6 && wave.waveNumber === 2) {
+        this.spawnQueue.push({ time: 12.5, type: 'moab' });
+      } else if (lvlNum === 7 && wave.waveNumber === 2) {
+        this.spawnQueue.push({ time: 14.5, type: 'bfb' });
+      }
+    }
+    if (diff.extraBossTier >= 2) {
+      if (lvlNum === 4 && wave.waveNumber === 2) {
+        this.spawnQueue.push({ time: 13.5, type: 'moab' });
+      } else if (lvlNum === 6 && wave.waveNumber === 1) {
+        this.spawnQueue.push({ time: 11.5, type: 'bfb' });
+      } else if (lvlNum === 7 && wave.waveNumber === 1) {
+        this.spawnQueue.push({ time: 16.5, type: 'bfb' });
+      }
+    }
+
     this.spawnQueue.sort((a, b) => a.time - b.time);
     this.waveTime = 0;
     this.phase = 'playing';
@@ -230,8 +296,9 @@ export class GameEngine {
 
   godSpawnTestBloons(typeId, count = 1) {
     if (!BLOON_TYPES[typeId]) return;
+    const mods = this.getBloonMods();
     for (let i = 0; i < count; i++) {
-      this.bloons.push(new Bloon(typeId, -i * 18));
+      this.bloons.push(new Bloon(typeId, -i * 18, mods));
     }
     if (this.phase === 'prep') {
       this.phase = 'playing';
@@ -284,9 +351,10 @@ export class GameEngine {
     // 1. Spawn scheduled wave bloons
     if (this.phase === 'playing') {
       this.waveTime += dt;
+      const mods = this.getBloonMods();
       while (this.spawnQueue.length > 0 && this.spawnQueue[0].time <= this.waveTime) {
         const next = this.spawnQueue.shift();
-        this.bloons.push(new Bloon(next.type, 0));
+        this.bloons.push(new Bloon(next.type, 0, mods));
       }
     }
 
@@ -349,7 +417,8 @@ export class GameEngine {
           const dist = 26 + Math.random() * 26;
           const bx = Math.max(36, Math.min(MAP_WIDTH - 36, tower.x + Math.cos(angle) * dist));
           const by = Math.max(36, Math.min(MAP_HEIGHT - 36, tower.y + Math.sin(angle) * dist));
-          this.blooms.push(new GardenBloom(tower, bx, by, tower.def.bloomValue));
+          const bloomVal = Math.round(tower.def.bloomValue * this.difficulty.bloomMult);
+          this.blooms.push(new GardenBloom(tower, bx, by, bloomVal));
           tower.bloomsSpawnedThisWave += 1;
           tower.recoil = 0.8;
           tower.cooldown = 1 / tower.def.fireRate;
@@ -742,7 +811,7 @@ export class GameEngine {
     remaining -= used;
     bloon.alive = false;
 
-    const scale = this.currentLevel.cashScale ?? 1;
+    const scale = (this.currentLevel.cashScale ?? 1) * this.difficulty.cashMult;
     this.cashFraction += bloon.def.reward * scale;
     const gained = Math.floor(this.cashFraction);
     if (gained > 0) {
@@ -757,9 +826,10 @@ export class GameEngine {
     this._spawnConfetti(bloon.x, bloon.y, bloon.def.color, bloon.def.isMoab ? 26 : 6);
 
     if (bloon.def.children.length > 0) {
+      const mods = this.getBloonMods();
       bloon.def.children.forEach((childType, idx) => {
         const offset = (idx - (bloon.def.children.length - 1) * 0.5) * 14;
-        const child = new Bloon(childType, Math.max(0, bloon.trackDistance + offset));
+        const child = new Bloon(childType, Math.max(0, bloon.trackDistance + offset), mods);
         // Inherit Skylar's sticky glue!
         if (bloon.slowTimer > 0) {
           child.applyGlue(bloon.slowFactor, bloon.slowTimer, 1.6, bloon.glueSourceTower);
@@ -784,9 +854,10 @@ export class GameEngine {
     }
     this.blooms = [];
 
-    if (wave.bonus > 0) {
-      this.cash += wave.bonus;
-      this._spawnFloatingText(MAP_WIDTH * 0.5, 92, `Wave Clear +$${wave.bonus}!`, '#fde047');
+    const waveBonus = wave.bonus > 0 ? Math.round(wave.bonus * this.difficulty.cashMult) : 0;
+    if (waveBonus > 0) {
+      this.cash += waveBonus;
+      this._spawnFloatingText(MAP_WIDTH * 0.5, 92, `Wave Clear +$${waveBonus}!`, '#fde047');
     }
 
     // Advance wave or level
@@ -799,9 +870,10 @@ export class GameEngine {
       }
     } else if (this.levelIndex + 1 < LEVELS.length) {
       // Cleared entire level!
-      if (level.clearBonus > 0) {
-        this.cash += level.clearBonus;
-        this._spawnFloatingText(MAP_WIDTH * 0.5, 126, `Level Clear Bonus +$${level.clearBonus}!`, '#4ade80');
+      const clearBonus = level.clearBonus > 0 ? Math.round(level.clearBonus * this.difficulty.cashMult) : 0;
+      if (clearBonus > 0) {
+        this.cash += clearBonus;
+        this._spawnFloatingText(MAP_WIDTH * 0.5, 126, `Level Clear Bonus +$${clearBonus}!`, '#4ade80');
       }
       this.levelIndex += 1;
       this.waveIndex = 0;

@@ -3,11 +3,12 @@ import { soundEngine } from '../engine/audio.js';
 // Settings Modal + Collapsible Developer God Mode Debug Drawer.
 
 export class SettingsUI {
-  constructor(modalEl, drawerEl, engine, onStateUpdated) {
+  constructor(modalEl, drawerEl, engine, onStateUpdated, onChangeDifficulty) {
     this.modalEl = modalEl;
     this.drawerEl = drawerEl;
     this.engine = engine;
     this.onStateUpdated = onStateUpdated;
+    this.onChangeDifficulty = onChangeDifficulty;
     this.drawerCollapsed = false;
     this._bindEvents();
   }
@@ -84,6 +85,11 @@ export class SettingsUI {
       this.engine.setGodModeEnabled(e.target.checked);
       this.renderGodDrawer();
       this.onStateUpdated();
+    });
+
+    this.modalEl.querySelector('#btnChangeDiffFromSettings')?.addEventListener('click', () => {
+      this.closeSettings();
+      if (this.onChangeDifficulty) this.onChangeDifficulty();
     });
 
     this.modalEl.querySelector('#btnRestartClean')?.addEventListener('click', () => {

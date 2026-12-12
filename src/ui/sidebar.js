@@ -48,7 +48,7 @@ export class SidebarUI {
       } else if (infCash) {
         priceBadge = `<span class="price-pill">$0 ∞</span>`;
       } else {
-        priceBadge = `<span class="price-pill">$${f.cost}</span>`;
+        priceBadge = `<span class="price-pill">$${this.engine.getTowerCost(f.id)}</span>`;
       }
 
       btn.innerHTML = `

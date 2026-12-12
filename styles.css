@@ -941,11 +941,113 @@ body {
   margin-top: 2px;
 }
 
+/* Difficulty Badge & Title Picker */
+.diff-badge {
+  background: color-mix(in srgb, var(--diff-color, #3b82f6) 85%, #0f172a);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 11.5px;
+  letter-spacing: 0.4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.difficulty-picker {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2.5px solid #e5c68f;
+}
+
+.difficulty-heading {
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #5c3718;
+  margin-bottom: 8px;
+}
+
+.difficulty-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.diff-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 2.5px solid #d4a359;
+  background: #ffffff;
+  color: #3b1f09;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.diff-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--diff-color);
+}
+
+.diff-btn.active {
+  border-color: var(--diff-color);
+  background: color-mix(in srgb, var(--diff-color) 14%, #ffffff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--diff-color) 32%, transparent);
+}
+
+.diff-icon {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.diff-name {
+  font-size: 13.5px;
+  font-weight: 900;
+}
+
+.diff-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.difficulty-desc {
+  margin: 9px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #451a03;
+  min-height: 18px;
+}
+
+.victory-diff-pill {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--diff-color, #3b82f6);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+}
+
 @media (max-width: 980px) {
   .game-layout {
     grid-template-columns: 1fr;
   }
   .shop-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .difficulty-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

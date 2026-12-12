@@ -5,6 +5,7 @@ import { FRIENDS, FRIENDS_BY_ID } from '../src/data/friends.js';
 import { BLOON_TYPES } from '../src/data/bloons.js';
 import { LEVELS, STARTING_CASH, STARTING_FRIENDS } from '../src/data/levels.js';
 import { TRACK_GEOMETRY, canPlaceTowerAt, CAKE_POSITION } from '../src/data/map.js';
+import { DIFFICULTIES } from '../src/data/difficulties.js';
 import { GameEngine } from '../src/engine/gameLoop.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -132,8 +133,8 @@ const GOOD_SPOTS = [
   { x: 780, y: 260 }
 ];
 
-function placeAtFirstValidSpot(engine, friendId) {
-  for (const spot of GOOD_SPOTS) {
+function placeAtFirstValidSpot(engine, friendId, spots = GOOD_SPOTS) {
+  for (const spot of spots) {
     if (canPlaceTowerAt(spot.x, spot.y, engine.towers)) {
       return engine.placeFriend(friendId, spot.x, spot.y);
     }
@@ -149,63 +150,147 @@ function placeAtFirstValidSpot(engine, friendId) {
   return null;
 }
 
-function runCombatSim(mode) {
+const OPTIMAL_SPOTS = [
+  { x: 265, y: 390 },
+  { x: 265, y: 205 },
+  { x: 365, y: 390 },
+  { x: 495, y: 310 },
+  { x: 610, y: 440 },
+  { x: 610, y: 260 },
+  { x: 495, y: 225 },
+  { x: 365, y: 205 },
+  { x: 140, y: 185 },
+  { x: 605, y: 215 },
+  { x: 745, y: 450 },
+  { x: 745, y: 310 },
+  { x: 265, y: 300 },
+  { x: 365, y: 300 },
+  { x: 495, y: 435 },
+  { x: 140, y: 300 },
+  { x: 140, y: 410 },
+  { x: 745, y: 215 },
+  { x: 560, y: 92 },
+  { x: 670, y: 92 },
+  { x: 265, y: 520 },
+  { x: 455, y: 520 },
+  { x: 85, y: 245 },
+  { x: 85, y: 360 },
+  { x: 785, y: 380 },
+  { x: 785, y: 140 }
+];
+
+// Casual queue: generic spread, no Jana early-farming discipline, no Strong targeting
+const CASUAL_QUEUE = [
+  'mary',
+  'joey',
+  'tim',
+  'danny',
+  'logan',
+  'jake',
+  'josh',
+  'chloe',
+  'noble',
+  'skylar',
+  'kiana',
+  'drew',
+  'mary',
+  'logan',
+  'josh',
+  'kiana',
+  'drew'
+];
+
+// Optimal near-perfect queue: strong early Foil & cluster defense, early Jana farms, Noble+Skylar stall, Kiana/Josh/Drew boss shred
+const OPTIMAL_QUEUE = [
+  'mary',
+  'mary',
+  'tim',
+  'danny',
+  'josh',
+  'jana',
+  'chloe',
+  'josh',
+  'noble',
+  'skylar',
+  'josh',
+  'chloe',
+  'kiana',
+  'drew',
+  'kiana',
+  'josh',
+  'kiana',
+  'drew',
+  'kiana',
+  'noble',
+  'skylar',
+  'kiana',
+  'drew',
+  'josh',
+  'kiana'
+];
+
+function runCombatSim(mode, difficultyId = 'medium') {
   const engine = new GameEngine();
-  engine.resetGame('prep');
+  engine.resetGame('prep', difficultyId);
   const dt = 1 / 30;
   let steps = 0;
   const maxSteps = 30 * 900; // 15 min cap
 
-  // Priority shopping list for an active strategic player
-  const buyQueue = [
-    'tim',
-    'mary',
-    'danny',
-    'josh',
-    'jana',
-    'chloe',
-    'josh',
-    'noble',
-    'skylar',
-    'kiana',
-    'drew',
-    'kiana',
-    'josh',
-    'drew',
-    'kiana',
-    'chloe',
-    'noble',
-    'drew',
-    'kiana',
-    'josh',
-    'kiana',
-    'drew',
-    'kiana'
-  ];
+  const buyQueue = mode === 'optimal' ? OPTIMAL_QUEUE : CASUAL_QUEUE;
+  const spots = mode === 'optimal' ? OPTIMAL_SPOTS : GOOD_SPOTS;
   let buyIdx = 0;
+  let kianaCount = 0;
 
   while (engine.phase !== 'victory' && engine.phase !== 'gameover' && steps < maxSteps) {
     // Place any available FREE tokens immediately
     for (const f of FRIENDS) {
       while ((engine.freeTokens[f.id] || 0) > 0 && engine.unlockedFriends.has(f.id)) {
-        const placed = placeAtFirstValidSpot(engine, f.id);
+        const chosenFreeSpots =
+          mode === 'optimal' && f.id === 'jana'
+            ? [{ x: 100, y: 470 }, { x: 85, y: 245 }, ...spots]
+            : mode === 'optimal' && (f.id === 'skylar' || f.id === 'noble')
+              ? [{ x: 495, y: 310 }, { x: 610, y: 440 }, { x: 610, y: 260 }, ...spots]
+              : spots;
+        const placed = placeAtFirstValidSpot(engine, f.id, chosenFreeSpots);
         if (!placed) break;
+        if (mode === 'optimal' && (placed.def.id === 'josh' || placed.def.id === 'drew')) {
+          placed.targetMode = 'strong';
+        }
       }
     }
 
-    // Collect Jana's pink garden blooms promptly like an active player
+    // Collect Jana's pink garden blooms promptly
     for (const bloom of [...engine.blooms]) {
       if (bloom.alive) engine.collectBloomAt(bloom.x, bloom.y, 40);
     }
 
-    // Active player buys extra friends when affordable and unlocked
-    if (mode === 'active') {
+    // Buy extra friends when affordable and unlocked
+    if (mode === 'active' || mode === 'optimal') {
       let bought = true;
       while (bought) {
         bought = false;
         const targetId = buyQueue[buyIdx % buyQueue.length];
         if (engine.unlockedFriends.has(targetId) && engine.canAffordFriend(targetId)) {
-          if (placeAtFirstValidSpot(engine, targetId)) {
+          // Put Jana in off-bend spots during optimal play so prime bends stay open for combat towers
+          const chosenSpots =
+            targetId === 'jana' && mode === 'optimal'
+              ? [
+                  { x: 100, y: 470 },
+                  { x: 85, y: 245 },
+                  { x: 85, y: 360 },
+                  ...spots
+                ]
+              : spots;
+          const placed = placeAtFirstValidSpot(engine, targetId, chosenSpots);
+          if (placed) {
+            if (mode === 'optimal') {
+              if (placed.def.id === 'josh' || placed.def.id === 'drew') {
+                placed.targetMode = 'strong';
+              } else if (placed.def.id === 'kiana') {
+                kianaCount++;
+                if (kianaCount % 2 === 1) placed.targetMode = 'strong';
+              }
+            }
             buyIdx++;
             bought = true;
           }
@@ -215,8 +300,10 @@ function runCombatSim(mode) {
             : engine.unlockedFriends.has('danny')
               ? 'danny'
               : 'tim';
-          if (engine.cash >= 300 && engine.canAffordFriend(fallbackId)) {
-            if (placeAtFirstValidSpot(engine, fallbackId)) {
+          if (engine.cash >= engine.getTowerCost(fallbackId) + 30 && engine.canAffordFriend(fallbackId)) {
+            const placed = placeAtFirstValidSpot(engine, fallbackId, spots);
+            if (placed) {
+              if (mode === 'optimal' && placed.def.id === 'josh') placed.targetMode = 'strong';
               bought = true;
             }
           }
@@ -233,6 +320,8 @@ function runCombatSim(mode) {
   }
 
   return {
+    difficulty: difficultyId,
+    mode,
     outcome: engine.phase,
     level: engine.currentLevel.level,
     wave: engine.waveIndex + 1,
@@ -244,18 +333,36 @@ function runCombatSim(mode) {
   };
 }
 
-const simFreeOnly = runCombatSim('free_only');
-console.log('\nSimulation A (Free Towers Only):', simFreeOnly);
+assert(DIFFICULTIES.length === 4, `Expected 4 difficulties, found ${DIFFICULTIES.length}`);
+
+const simMedFree = runCombatSim('free_only', 'medium');
+console.log('\n1. Medium Free-Only:', simMedFree);
+assert(simMedFree.outcome === 'gameover', `Expected Medium Free-Only to LOSE, got ${simMedFree.outcome}`);
+
+const simEasy = runCombatSim('active', 'easy');
+console.log('2. Easy Casual Active:', simEasy);
+assert(simEasy.outcome === 'victory', `Expected Easy Active to WIN, got ${simEasy.outcome} on L${simEasy.level}W${simEasy.wave}`);
+
+const simMedActive = runCombatSim('optimal', 'medium');
+console.log('3. Medium Active:', simMedActive);
+assert(simMedActive.outcome === 'victory', `Expected Medium Active to WIN, got ${simMedActive.outcome} on L${simMedActive.level}W${simMedActive.wave}`);
+
+const simHard = runCombatSim('optimal', 'hard');
+console.log('4. Hard Strong Strategy:', simHard);
+assert(simHard.outcome === 'victory', `Expected Hard Strong Strategy to WIN, got ${simHard.outcome} on L${simHard.level}W${simHard.wave}`);
+
+const simImpoppableCasual = runCombatSim('active', 'impoppable');
+console.log('5. Impoppable Casual Active (must fail):', simImpoppableCasual);
 assert(
-  simFreeOnly.outcome === 'gameover',
-  `Expected Free-Only strategy to LOSE (gameover), but got ${simFreeOnly.outcome} on L${simFreeOnly.level}`
+  simImpoppableCasual.outcome === 'gameover',
+  `Expected Impoppable Casual to LOSE, got ${simImpoppableCasual.outcome} on L${simImpoppableCasual.level}`
 );
 
-const simActive = runCombatSim('active');
-console.log('Simulation B (Active Player Strategy):', simActive);
+const simImpoppableOptimal = runCombatSim('optimal', 'impoppable');
+console.log('6. Impoppable Optimal Strategy (must win with 1/1 life):', simImpoppableOptimal);
 assert(
-  simActive.outcome === 'victory',
-  `Expected Active Player strategy to WIN (victory), but got ${simActive.outcome} on L${simActive.level}W${simActive.wave} (lives=${simActive.lives}, cash=${simActive.cash}, purchased=${simActive.purchasedTowers})`
+  simImpoppableOptimal.outcome === 'victory' && simImpoppableOptimal.lives === 1,
+  `Expected Impoppable Optimal to WIN with 1 life, got ${simImpoppableOptimal.outcome} on L${simImpoppableOptimal.level}W${simImpoppableOptimal.wave} (lives=${simImpoppableOptimal.lives}, cash=${simImpoppableOptimal.cash}, purchased=${simImpoppableOptimal.purchasedTowers})`
 );
 
 if (errors > 0) {

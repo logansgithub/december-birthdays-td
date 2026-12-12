@@ -27,7 +27,7 @@ export class InspectorUI {
           </div>
           <p class="inspector-bio">${shopDef.bio}</p>
           <div class="inspector-footer">
-            <span class="hint-chip">${freeCount > 0 ? '✨ Click grass to place FREE!' : `Click grass to place ($${shopDef.cost})`}</span>
+            <span class="hint-chip">${freeCount > 0 ? '✨ Click grass to place FREE!' : `Click grass to place ($${this.engine.getTowerCost(shopDef.id)})`}</span>
             <button type="button" class="btn-small btn-cancel" id="btnCancelPlace">Cancel</button>
           </div>
         </div>
@@ -54,7 +54,7 @@ export class InspectorUI {
 
     const def = tower.def;
     const spriteUrl = spriteRegistry.getDataUrl(def.id);
-    const refund = tower.wasFree ? Math.round(def.cost * 0.5) : Math.round(def.cost * 0.75);
+    const refund = this.engine.getTowerSellRefund(tower);
     const isSupport = def.attackType === 'farm' || def.attackType === 'roadblock' || def.attackType === 'glue_trap';
 
     const targetBtns = isSupport
