@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>December Birthdays TD — Happy Birthday Mary, Joey & Tim!</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Classic BTD Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span class="brand-icon">🎂</span>
+        <div class="brand-text">
+          <h1>December Birthdays TD</h1>
+          <span class="brand-sub">Mary • Joey • Tim</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill stat-lives" title="Remaining Cake Lives">
+          <span>❤️</span>
+          <strong id="hudLives">100</strong>
+        </div>
+        <div class="stat-pill stat-cash" title="Party Cash">
+          <span>💰</span>
+          <strong id="hudCash">$80</strong>
+        </div>
+        <div class="stat-pill stat-level">
+          <span id="hudLevel">Level 1 / 7</span>
+          <small id="hudWave">Wave 1A • Party Arrivals</small>
+        </div>
+        <span id="hudGodBadge" class="god-badge hidden">⚡ GOD MODE</span>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="btnStartWave" class="btn-play">▶ Start Wave</button>
+        <button type="button" id="btnSpeed" class="btn-hud" title="Toggle Game Speed">1x</button>
+        <button type="button" id="btnMute" class="btn-hud" title="Mute / Unmute">🔊</button>
+        <button type="button" id="btnSettings" class="btn-hud" title="Settings & Developer God Mode">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main BTD Layout: Sunny Park Playfield (left) + Friend Tower Shop Sidebar (right) -->
+    <main class="game-layout">
+      <section class="canvas-stage">
+        <div class="canvas-frame">
+          <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+          <!-- Collapsible Developer God Mode Drawer (hidden unless toggled ON in Settings) -->
+          <aside id="godDrawer" class="god-drawer hidden">
+            <div class="god-drawer-head">
+              <span>⚡ Developer God Mode</span>
+              <button type="button" id="godCollapseBtn" class="god-mini-btn">▼ Minimize</button>
+            </div>
+            <div class="god-drawer-body">
+              <div class="god-toggles">
+                <label><input type="checkbox" id="godInfCash" checked /> Infinite Cash</label>
+                <label><input type="checkbox" id="godInvincible" checked /> Invincible</label>
+                <label><input type="checkbox" id="godDebugOverlay" /> Debug Overlay</label>
+              </div>
+              <div class="god-row">
+                <button type="button" id="godAddCash" class="god-btn">+$500</button>
+                <button type="button" id="godUnlockAll" class="god-btn">Unlock All 13</button>
+                <button type="button" id="godGrantFree" class="god-btn">+1 Free All</button>
+                <button type="button" id="godClearBloons" class="god-btn danger">Clear Bloons</button>
+              </div>
+              <div class="god-row">
+                <span class="god-label">Jump:</span>
+                <button type="button" class="god-btn" data-jump-level="1">L1</button>
+                <button type="button" class="god-btn" data-jump-level="2">L2</button>
+                <button type="button" class="god-btn" data-jump-level="3">L3</button>
+                <button type="button" class="god-btn" data-jump-level="4">L4</button>
+                <button type="button" class="god-btn" data-jump-level="5">L5</button>
+                <button type="button" class="god-btn" data-jump-level="6">L6</button>
+                <button type="button" class="god-btn accent" data-jump-level="7">FINALE</button>
+                <button type="button" id="godTriggerVictory" class="god-btn success">Win</button>
+              </div>
+              <div class="god-row">
+                <span class="god-label">Spawn:</span>
+                <button type="button" class="god-btn" data-spawn-bloon="pink" data-spawn-count="10">+10 Pink</button>
+                <button type="button" class="god-btn" data-spawn-bloon="foil" data-spawn-count="5">+5 Foil</button>
+                <button type="button" class="god-btn" data-spawn-bloon="rainbow" data-spawn-count="5">+5 Rainbow</button>
+                <button type="button" class="god-btn" data-spawn-bloon="pinata" data-spawn-count="3">+3 Piñata</button>
+                <button type="button" class="god-btn danger" data-spawn-bloon="moab" data-spawn-count="1">+1 Blimp</button>
+                <button type="button" class="god-btn danger" data-spawn-bloon="bfb" data-spawn-count="1">+1 MEGA</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="stage-footer">
+          <span id="stageHint">Place your free Birthday Stars (Mary, Joey & Tim) on the sunny grass, then click ▶ Start Wave!</span>
+          <span class="shortcut-hint">Shortcuts: <strong>Space</strong> Start Wave • <strong>Esc</strong> Cancel • <strong>F</strong> Speed</span>
+        </div>
+      </section>
+
+      <!-- Right-Hand BTD Tower Shop Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>🎈 Friend Squad</h2>
+          <span id="sidebarUnlockedCount" class="unlocked-pill">3 / 13</span>
+        </div>
+        <div id="shopGrid" class="shop-grid"></div>
+        <div id="inspectorPanel" class="inspector-panel"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Screen Modal -->
+  <div id="titleModal" class="modal-backdrop">
+    <div class="modal-card modal-title">
+      <div class="party-ribbon">🎉 HAPPY BIRTHDAY CELEBRATION 🎉</div>
+      <h2>December Birthdays TD</h2>
+      <p class="title-sub">
+        Defend the Birthday Cake with <strong>Mary, Joey & Tim</strong>—and unlock the entire 13-friend crew across 6 challenging levels plus the Final Balloon Rush!
+      </p>
+      <div id="titleHeroes" class="title-heroes"></div>
+      <div class="modal-actions">
+        <button type="button" id="btnStartGame" class="btn-primary-big">🎂 Start Party Defense!</button>
+        <button type="button" id="btnTitleSettings" class="btn-secondary">⚙️ Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Friend Unlocked Celebration Modal -->
+  <div id="unlockModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-unlock">
+      <div class="party-ribbon">✨ NEW FRIEND JOINED THE PARTY! ✨</div>
+      <h2 id="unlockHeading">Level Unlocked!</h2>
+      <p class="unlock-sub">Each newly unlocked friend comes with <strong>1 FREE Placement</strong>—drop them onto the park right away!</p>
+      <div id="unlockCards" class="unlock-cards"></div>
+      <div class="modal-actions">
+        <button type="button" id="btnUnlockOk" class="btn-primary-big">Awesome, Let's Place Them!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Celebration Modal -->
+  <div id="victoryModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-victory">
+      <div class="party-ribbon">🏆🎂 HAPPY BIRTHDAY MARY, JOEY & TIM! 🎂🏆</div>
+      <h2>You Saved the Birthday Party!</h2>
+      <p class="unlock-sub">The entire 13-friend squad crushed the Huge Birthday Rush and protected the cake!</p>
+      <div id="victoryStats"></div>
+      <div class="modal-actions">
+        <button type="button" id="btnPlayAgain" class="btn-primary-big">🎈 Play Again!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameoverModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-over">
+      <div class="party-ribbon danger">💥 OH NO, THE CAKE! 💥</div>
+      <h2>Balloons Broke Through!</h2>
+      <p id="gameoverMsg" class="unlock-sub">The balloons made it past your defense!</p>
+      <div class="modal-actions">
+        <button type="button" id="btnRetryLevel" class="btn-primary-big">🔄 Retry This Level</button>
+        <button type="button" id="btnRestartFromOver" class="btn-secondary">Restart From Level 1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Developer God Mode Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-settings">
+      <div class="settings-head">
+        <h2>⚙️ Game Settings</h2>
+        <button type="button" id="closeSettingsBtn" class="btn-close">✕</button>
+      </div>
+      <div class="settings-list">
+        <label class="setting-row">
+          <span>Sound Effects Volume</span>
+          <input type="range" id="optSfxVolume" min="0" max="100" value="65" />
+        </label>
+        <label class="setting-row">
+          <span>Upbeat Party Music</span>
+          <input type="checkbox" id="optMusic" checked />
+        </label>
+        <label class="setting-row">
+          <span>Auto-Start Next Wave</span>
+          <input type="checkbox" id="optAutoStart" />
+        </label>
+        <label class="setting-row">
+          <span>Always Show Tower Ranges</span>
+          <input type="checkbox" id="optShowRanges" />
+        </label>
+        <div class="settings-divider"></div>
+        <label class="setting-row god-setting-row">
+          <div>
+            <strong>⚡ Developer God Mode</strong>
+            <small>Unlocks debug drawer: infinite cash, invincibility, unlock all 13 friends, level jump, bloon spawner & 4x speed.</small>
+          </div>
+          <input type="checkbox" id="optGodMode" />
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnRestartClean" class="btn-secondary">🔄 Restart Clean Run</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
